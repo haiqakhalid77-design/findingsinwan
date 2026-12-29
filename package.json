@@ -1,0 +1,44 @@
+{
+  "name": "wild-frontier",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "next build",
+    "start": "next start -p 5173",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/story.test.js tests/server.test.js tests/world.test.js",
+    "characters": "node scripts/import-characters.mjs",
+    "test:api": "node --test tests/api.test.js",
+    "vercel-build": "node scripts/import-characters.mjs && next build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/vollkorn": "^6.0.1",
+    "@libsql/client": "^0.18.0",
+    "next": "^16.5.3",
+    "nodemailer": "^11.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "draco3dgltf": "^1.5.9",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "5.9"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

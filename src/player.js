@@ -1,0 +1,43 @@
+import * as THREE from 'three';
+import { makePerson } from './character/person.js';
+import { LOOK } from './character/cast.js';
+import { WATER, riverX } from './world/terrain.js';
+const R = 0.38, H = 1.75, STEP = 0.5;
+export class Player {
+  constructor(g) { this.g = g; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = Math.PI; this.pitch = 0.18; this.face = Math.PI; this.setLook(LOOK); this.safe = new THREE.Vector3(); this.safeT = 0; this.camD = 4.4; this.lamp = new THREE.PointLight(0xffc987, 0, 13, 1.7); g.scene.add(this.lamp); this.regen = 0; this.stepT = 0; this.cool = 0; }
+  setLook(l) { if (this.mesh) this.g.scene.remove(this.mesh); this.look = l; this.mesh = makePerson(l); this.g.scene.add(this.mesh); }
+  get zone() { return this.g.world.zone; }
+  put(x, z, face = null) { this.pos.set(x, this.g.world.ground(x, z), z); this.vel.set(0, 0, 0); this.safe.copy(this.pos); if (face !== null) { this.face = this.yaw = face; } this.grounded = true; this.sync(0); }
+  sync(dt, v = 0) { this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.face; const u = this.mesh.userData; u.lamp(!!this.lampOn && !this.climbing, this.beam); u.tick(dt, v, this.crouch, !this.grounded && !this.climbing, this.climbing); }
+  floor(x, z, y) { let f = this.g.world.ground(x, z); for (const c of this.g.world.near(x, z)) if (x > c.x0 - R * 0.6 && x < c.x1 + R * 0.6 && z > c.z0 - R * 0.6 && z < c.z1 + R * 0.6 && c.y1 <= y + STEP && c.y1 > f) f = c.y1; return f; }
+  hits(x, z) { for (const c of this.g.world.near(x, z)) if (x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R && this.pos.y + STEP < c.y1 && this.pos.y + H > c.y0) return c; return null; }
+  update(dt, k, locked) {
+    const w = this.g.world, s = this.g.state; let mx = 0, mz = 0; if (!locked) { mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); }
+    this.crouch = !locked && (!!k.KeyC || !!this.g.input?.crouch); if (this.vault) return this.vaulting(dt); const run = (k.ShiftLeft || k.ShiftRight) && !this.crouch; const sp = this.crouch ? 2.4 : run ? 9.2 : k.AltLeft ? 1.9 : 5; if (!locked && this.g.input) { mx += this.g.input.ax; mz += this.g.input.az; } const len = Math.max(1, Math.hypot(mx, mz)); const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw); const dx = (sin * mz - cos * mx) / len, dz = (cos * mz + sin * mx) / len; const moving = mx || mz; const a = this.grounded ? 14 : 5;
+    this.vel.x += (dx * sp * (moving ? 1 : 0) - this.vel.x) * Math.min(1, dt * a); this.vel.z += (dz * sp * (moving ? 1 : 0) - this.vel.z) * Math.min(1, dt * a);
+    if (moving) { const t = Math.atan2(dx, dz); const d = Math.atan2(Math.sin(t - this.face), Math.cos(t - this.face)); this.face += d * Math.min(1, dt * 12); }
+    this.climbing = false; const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt; const go = (x, z) => { const c = this.hits(x, z); if (c) { if (c.climb && moving) this.climbing = true; else if (moving && this.grounded && !this.crouch) this.tryVault(c, dx, dz); return false; } if (w.zone === 'world') { const d = Math.hypot(x - this.pos.x, z - this.pos.z); const dh = w.ground(x, z) - Math.max(this.pos.y, w.ground(this.pos.x, this.pos.z)); if (d > 0 && dh > d * 1.35 + 0.01) return false; } return true; };
+    if (go(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0; if (go(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0; if (w.zone === 'world') { this.pos.x = Math.max(-312, Math.min(312, this.pos.x)); this.pos.z = Math.max(-312, Math.min(312, this.pos.z)); }
+    if (this.climbing) this.vel.y = 2.8; else this.vel.y -= 18 * dt; if (!locked && k.Space && this.grounded) { this.vel.y = 6.6; this.grounded = false; }
+    const f = this.floor(this.pos.x, this.pos.z, this.pos.y); this.pos.y += this.vel.y * dt; if (this.pos.y <= f || (this.grounded && this.vel.y <= 0 && this.pos.y - f < 0.45)) { if (!this.grounded && this.vel.y < -14) this.damage(Math.min(60, (-this.vel.y - 13) * 6)); this.pos.y = f; this.vel.y = 0; this.grounded = true; } else this.grounded = false;
+    // Remember the last solid footing, and return there after a fall.
+    const crumb = w.zone !== 'world' && w.tile(this.pos.x, this.pos.z) === '='; if (crumb && this.grounded) { const key = w.key(this.pos.x, this.pos.z); if (!w.crumble.has(key)) w.crumble.set(key, 0.001); }
+    const river = w.zone === 'world' && Math.abs(this.pos.x - riverX(this.pos.z)) < 9; if (this.grounded && !crumb && !river && !(w.zone !== 'world' && this.pos.y < -0.5)) { if ((this.safeT += dt) > 0.12) { this.safeT = 0; this.safe.copy(this.pos); } } if ((river && this.pos.y < WATER - 0.3) || (w.zone !== 'world' && this.pos.y < -5)) { this.g.sfx(river ? 'splash' : 'rumble'); this.pos.copy(this.safe); this.vel.set(0, 0, 0); this.damage(12, true); }
+    const v = Math.hypot(this.vel.x, this.vel.z); if (this.grounded && v > 1) { this.stepT -= dt * v; if (this.stepT < 0) { this.stepT = 2.3; if (!this.crouch) this.g.sfx('step'); } }
+    this.cool -= dt; this.regen += dt; if (this.regen > 5 && s.hp < 100) s.hp = Math.min(100, s.hp + dt * 9); this.sync(dt, v);
+  }
+  /** Waist-high things in the way are climbed over, if there is room to land. */
+  tryVault(c, dx, dz) {
+    const rise = c.y1 - this.pos.y; if (rise < STEP || rise > 1.45 || this.vault) return; const n = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)]; const deep = n[0] ? c.x1 - c.x0 : c.z1 - c.z0; if (deep > 1.4) return; const to = [n[0] ? (n[0] > 0 ? c.x1 + R + 0.25 : c.x0 - R - 0.25) : this.pos.x, n[1] ? (n[1] > 0 ? c.z1 + R + 0.25 : c.z0 - R - 0.25) : this.pos.z]; const y = this.floor(to[0], to[1], this.pos.y + 0.4); if (Math.abs(y - this.pos.y) > 1.3) return; const keep = this.pos.y; this.pos.y = y; const hit = this.hits(...to); this.pos.y = keep; if (hit) return; this.vault = { t: 0, from: this.pos.clone(), to: new THREE.Vector3(to[0], y, to[1]), top: c.y1 }; this.face = Math.atan2(n[0], n[1]); this.mesh.userData.play('vault'); this.g.sfx('cloth');
+  }
+  vaulting(dt) { const v = this.vault, k = Math.min(1, (v.t += dt) / 0.55); this.pos.lerpVectors(v.from, v.to, k); this.pos.y += Math.sin(k * Math.PI) * Math.max(0.35, v.top - v.from.y - 0.35); this.vel.set(0, 0, 0); this.grounded = false; this.sync(dt, 4); if (k >= 1) { this.vault = null; this.grounded = true; this.pos.y = this.floor(this.pos.x, this.pos.z, v.to.y); this.safe.copy(this.pos); } }
+  turn(x, y) { const s = 0.0023 * (this.g.settings.sens ?? 1); this.yaw -= x * s; this.pitch = Math.max(-0.65, Math.min(1.1, this.pitch + y * s)); }
+  attack() { if (this.cool > 0) return; this.cool = 0.5; this.mesh.userData.swing(); this.g.sfx('swing'); const fx = Math.sin(this.face), fz = Math.cos(this.face); setTimeout(() => { for (const e of this.g.enemies) { if (e.zone !== this.zone || e.down) continue; const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d < 2.5 && (d < 1 || (dx * fx + dz * fz) / d > 0.25)) e.hit(this.crouch && e.state === 'idle' ? 3 : 1); } }, 130); }
+  damage(n, soft) { const s = this.g.state; if (this.dead || this.g.locked) return; s.hp -= n; this.regen = 0; if (!soft) this.mesh.userData.hit(); this.g.ui.hurtV = 0.8; this.g.sfx('hurt'); if (soft) s.hp = Math.max(1, s.hp); if (s.hp <= 0) { s.hp = 0; this.mesh.userData.fall(); this.g.faint(); } }
+  camera(cam, dt) {
+    const w = this.g.world; const h = this.crouch ? 1.25 : 1.65; const ox = -Math.cos(this.yaw) * 0.45, oz = Math.sin(this.yaw) * 0.45; const cx = this.pos.x, cy = this.pos.y + h, cz = this.pos.z; const cp = Math.cos(this.pitch); const dx = -Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = -Math.cos(this.yaw) * cp; let d = 0.4; const max = w.zone === 'world' ? 4.6 : 3.2; const ceil = w.zone === 'world' ? 1e9 : (this.g.ceil || 3.2) - 0.25;
+    for (; d < max; d += 0.15) { const x = cx + (dx * d + ox * Math.min(1, d / 2)), y = cy + dy * d, z = cz + (dz * d + oz * Math.min(1, d / 2)); if (w.solid(x + dx * 0.25, y, z + dz * 0.25) || y > ceil || (w.zone === 'world' ? y < w.ground(x, z) + 0.3 : y < 0.25)) break; }
+    d = Math.max(0.35, d - 0.15); this.camD = d < this.camD ? d : this.camD + (d - this.camD) * Math.min(1, dt * 5); const k = Math.min(1, this.camD / 2); cam.position.set(cx + dx * this.camD + ox * k, cy + dy * this.camD, cz + dz * this.camD + oz * k); cam.lookAt(cx + ox * k - dx * 6, cy - dy * 6, cz + oz * k - dz * 6); this.mesh.visible = this.camD > 0.8;
+    this.lamp.position.set(this.pos.x + Math.sin(this.face) * 0.5, this.pos.y + 1.5, this.pos.z + Math.cos(this.face) * 0.5); this.lamp.intensity = this.lampOn ? 2.6 : 0;
+  }
+}

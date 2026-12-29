@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+data
+.env*
+!.env.example
+*.tsbuildinfo
+public/characters
+.claude
+.vercel

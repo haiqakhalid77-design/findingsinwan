@@ -1,0 +1,19 @@
+// Gamepad and touch. Both feed the same key names and look angles as the keyboard and mouse.
+import { el } from './ui/ui.js';
+const PAD = { 0: 'Space', 2: 'KeyE', 3: 'KeyQ', 4: 'KeyF', 5: 'KeyT', 8: 'KeyI', 14: 'BracketLeft', 15: 'BracketRight', 12: 'KeyH', 13: 'KeyM' };
+export class Input {
+  constructor(g) { this.g = g; this.ax = 0; this.az = 0; this.was = {}; this.crouch = false; if (matchMedia('(pointer: coarse)').matches) this.touch(); }
+  /** Call once per frame. */
+  poll(dt) {
+    const g = this.g, p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!this.stick) { this.ax = 0; this.az = 0; } if (!p) return; const dz = v => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82); const b = i => p.buttons[i]?.pressed, hit = i => { const n = b(i), h = n && !this.was[i]; this.was[i] = n; return h; };
+    if (g.ui.open) { for (const [i, k] of [[12, 'ArrowUp'], [13, 'ArrowDown'], [14, 'ArrowUp'], [15, 'ArrowDown']]) if (hit(i)) this.focus(k === 'ArrowDown' ? 1 : -1); if (hit(0) || hit(2)) (document.activeElement?.closest?.('#ui') ? document.activeElement : [...document.querySelectorAll('#ui button')].at(-1))?.click(); if (hit(1)) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' })); for (const i of [3, 4, 5, 7, 8, 9]) this.was[i] = b(i); return; }
+    this.ax = dz(p.axes[0] || 0); this.az = -dz(p.axes[1] || 0); g.player.turn(dz(p.axes[2] || 0) * dt * 1150, dz(p.axes[3] || 0) * dt * 800); for (const i in PAD) if (hit(i)) g.press(PAD[i]); g.keys.Space = !!b(0); if (hit(1)) this.crouch = !this.crouch; if (hit(7)) g.player.attack(); if (hit(9)) g.ui.pause(); g.keys.ShiftLeft = !!b(6) || !!b(10);
+  }
+  focus(d) { const top = [...document.querySelectorAll('#ui [role=dialog], #ui .menu')].at(-1); if (!top) return; const l = [...top.querySelectorAll('button:not(:disabled),input,select')].filter(e => e.offsetParent); const i = l.indexOf(document.activeElement); l[(i + d + l.length) % l.length]?.focus(); }
+  touch() {
+    const g = this.g, nub = el('i'), pad = el('.stick', {}, nub), look = el('.lookpad'); const btn = (t, code, hold) => { const b = el('button', { textContent: t }); b.addEventListener('pointerdown', e => { e.preventDefault(); hold ? (g.keys[code] = true) : code === 'hit' ? !g.locked && g.player.attack() : code === 'pause' ? !g.locked && g.ui.pause() : g.press(code); }); if (hold) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { g.keys[code] = false; }); return b; };
+    let id = null, o; pad.addEventListener('pointerdown', e => { id = e.pointerId; pad.setPointerCapture(id); const r = pad.getBoundingClientRect(); o = [r.left + r.width / 2, r.top + r.height / 2]; this.stick = true; }); pad.addEventListener('pointermove', e => { if (e.pointerId !== id) return; let x = (e.clientX - o[0]) / 50, y = (e.clientY - o[1]) / 50; const l = Math.max(1, Math.hypot(x, y)); x /= l; y /= l; nub.style.translate = `${x * 38}px ${y * 38}px`; this.ax = x; this.az = -y; g.keys.ShiftLeft = l > 1.5; }); const end = () => { id = null; this.stick = false; this.ax = this.az = 0; nub.style.translate = ''; g.keys.ShiftLeft = false; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    let lx, ly; look.addEventListener('pointerdown', e => { lx = e.clientX; ly = e.clientY; look.setPointerCapture(e.pointerId); }); look.addEventListener('pointermove', e => { if (!e.buttons || g.locked) return; g.player.turn((e.clientX - lx) * 2.4, (e.clientY - ly) * 2); lx = e.clientX; ly = e.clientY; });
+    g.ui.root.insertBefore(el('.touch', {}, look, pad, el('.tb', {}, btn('Examine', 'KeyE'), btn('Jump', 'Space', true), btn('Strike', 'hit'), btn('Tool', 'KeyT'), btn('Next tool', 'BracketRight'), btn('Scan', 'KeyQ'), btn('Bag', 'KeyI'), btn('Case', 'KeyJ'), btn('Pause', 'pause'))), g.ui.fadeEl);
+  }
+}
