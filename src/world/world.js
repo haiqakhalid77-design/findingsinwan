@@ -1,7 +1,7 @@
 // Builds the whole Frontier: terrain, buildings, interiors, props, sky and colliders.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { height, SIZE, WATER, riverX, pathDist, noise, smooth } from './terrain.js';
+import { height, SIZE, CELLS, WATER, riverX, pathDist, noise, smooth } from './terrain.js';
 import { PLACES as P, INTERIORS, ZONE_ORIGIN, T, DOORS, anchor } from '../story/places.js';
 import { surface, foliage, wind } from './surfaces.js';
 import { INTERACTABLES } from '../story/interactables.js';
@@ -129,7 +129,7 @@ export class World {
     if (z !== 'world') { const s = STYLE[INTERIORS[z].style]; this.scene.fog.color.set(0x0a0f10); this.scene.fog.density = 0.028; this.sun.intensity = 0; this.hemi.intensity = s.amb; this.scene.background = new THREE.Color(0x0a0f10); } else { this.scene.background = null; this.blend(1); }
   }
   terrain() {
-    const g = new THREE.PlaneGeometry(SIZE, SIZE, 256, 256); g.rotateX(-Math.PI / 2); const p = g.attributes.position, c = new Float32Array(p.count * 3); const k = new THREE.Color();
+    const g = new THREE.PlaneGeometry(SIZE, SIZE, CELLS, CELLS); g.rotateX(-Math.PI / 2); const p = g.attributes.position, c = new Float32Array(p.count * 3); const k = new THREE.Color();
     const grass = new THREE.Color(0x6f7d45), dry = new THREE.Color(0x9b8a4e), pine = new THREE.Color(0x3f5540), dirt = new THREE.Color(0x8d7350), rock = new THREE.Color(0x767a78), pale = new THREE.Color(0xa8ae92), snowC = new THREE.Color(0xd6dee4);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = height(x, z); p.setY(i, y); const slope = Math.abs(height(x + 1.5, z) - y) + Math.abs(height(x, z + 1.5) - y);
@@ -141,6 +141,7 @@ export class World {
     const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); w.setIndex(ix); w.computeVertexNormals(); this.out.add(new THREE.Mesh(w, new THREE.MeshStandardMaterial({ color: 0x3f6670, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.88, side: THREE.DoubleSide })));
   }
   house(x, z, w, d, face = 's', o = {}) {
+    (this.prints ||= []).push([x, z, w, d]);
     const y = height(x, z), h = o.h || 3.4, wall = o.wall || MAT.plaster; this.block(w, h, d, wall, x, y - 0.3, z); const roofH = o.roof ?? 2.4;
     const along = face === 's' || face === 'n'; const s = new THREE.Shape(); const span = (along ? d : w) / 2 + 0.5; s.moveTo(-span, 0); s.lineTo(span, 0); s.lineTo(0, roofH); s.closePath();
     const len = (along ? w : d) + 0.9; const rg = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }); rg.translate(0, 0, -len / 2); this.out.add(mk(rg, o.roofM || MAT.roof, x, y + h - 0.3, z, along ? Math.PI / 2 : 0));
@@ -153,7 +154,7 @@ export class World {
     front(0, 2.2, 1.56, 0.16, MAT.wood, 0.1); for (const e of [-1, 1]) front(e * 0.7, 1.05, 0.16, 2.2, MAT.wood, 0.1); front(0, 0.12, 1.9, 0.24, MAT.stone, 0.35); if (!o.dark) { front(0.95, 1.95, 0.16, 0.26, MAT.glow, 0.2); front(0.95, 2.12, 0.24, 0.05, MAT.black, 0.2); }
     if (!o.dark) this.lights.push({ zone: 'world', p: [x + fx * (off + 1.6), y + 2, z + fz * (off + 1.6)], c: 0xffa95a, i: 14, r: 14 }); if (o.chimney !== false) this.out.add(mk(B(0.8, 2.2, 0.8), MAT.stone, x + w * 0.28, y + h + 1.1, z - d * 0.12));
   }
-  ruin(x, z, w, d) { const y = height(x, z); const seg = (px, pz, sw, sd) => { const n = Math.max(1, Math.round(Math.max(sw, sd) / 2.5)); for (let i = 0; i < n; i++) { const h = 0.9 + rnd() * 2.6; const t = (i + 0.5) / n - 0.5; this.block(sw > sd ? sw / n : sw, h, sd > sw ? sd / n : sd, MAT.stone, px + (sw > sd ? t * sw : 0), y - 0.2, pz + (sd > sw ? t * sd : 0)); } };
+  ruin(x, z, w, d) { (this.prints ||= []).push([x, z, w, d]); const y = height(x, z); const seg = (px, pz, sw, sd) => { const n = Math.max(1, Math.round(Math.max(sw, sd) / 2.5)); for (let i = 0; i < n; i++) { const h = 0.9 + rnd() * 2.6; const t = (i + 0.5) / n - 0.5; this.block(sw > sd ? sw / n : sw, h, sd > sw ? sd / n : sd, MAT.stone, px + (sw > sd ? t * sw : 0), y - 0.2, pz + (sd > sw ? t * sd : 0)); } };
     seg(x, z - d / 2, w, 0.5); seg(x - w / 2, z, 0.5, d); seg(x + w / 2, z, 0.5, d); seg(x - w * 0.34, z + d / 2, w * 0.32, 0.5); seg(x + w * 0.34, z + d / 2, w * 0.32, 0.5); for (let i = 0; i < 5; i++) this.add(mk(B(0.6 + rnd(), 0.4, 0.5 + rnd()), MAT.darkstone), x + (rnd() - 0.5) * w * 0.8, z + (rnd() - 0.5) * d * 0.8, null, rnd() * 3); }
   bell(x, z, h, y = height(x, z)) { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.block(0.3, h, 0.3, MAT.wood, x + a * 1.2, y, z + b * 1.2); this.out.add(mk(new THREE.ConeGeometry(2.4, 1.6, 4), MAT.roof, x, y + h + 0.8, z, Math.PI / 4), mk(C(0.25, 0.6, 0.8), MAT.brass, x, y + h - 0.7, z)); }
   buildings() {
@@ -192,6 +193,7 @@ export class World {
     const spots = []; const clear = (x, z, m = 0) => { if (Math.abs(x - riverX(z)) < 11 || pathDist(x, z)[0] < 4 + m) return false; for (const k in P) if (Math.hypot(x - P[k][0], z - P[k][1]) < P[k][2] + 1 + m) return false; return true; };
     for (let i = 0; i < 9000 && spots.length < 2100; i++) { const x = (rnd() - 0.5) * 610, z = (rnd() - 0.5) * 610; const dense = x < -78 ? 1 : 0.13 + noise(x * 0.02 + 40, z * 0.02) * 0.2; if (rnd() < dense && clear(x, z)) spots.push([x, z, 0.8 + rnd() * 0.9]); }
     const im = (g, m, list, f) => { const o = new THREE.InstancedMesh(g, m, list.length); const d = new THREE.Object3D(); list.forEach((s, i) => { f(d, s); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); this.out.add(o); return o; };
+    this.trees = spots;
     // Split into cells so off-screen trees are culled.
     const cells = new Map(); spots.forEach(s => { const k = Math.floor(s[0] / 110) + ',' + Math.floor(s[1] / 110); (cells.get(k) || cells.set(k, []).get(k)).push(s); this.collide(s[0] - 0.3, s[0] + 0.3, s[1] - 0.3, s[1] + 0.3, -5, 40); });
     const kinds = [this.pineGeo(1), this.pineGeo(2, 7), this.pineGeo(3, 5, 12)], pm = foliage({ side: THREE.DoubleSide }); let kk = 0; for (const l of cells.values()) { const by = [[], [], []]; l.forEach((q, i) => by[i % 3].push(q)); by.forEach((q, n) => { if (q.length) im(kinds[n], pm, q, (d, [x, z, s]) => { d.position.set(x, height(x, z) - 0.15, z); d.scale.set(s, s * (0.92 + ((x * 13 + z * 7) % 1 + 1) % 1 * 0.3), s); d.rotation.set(0, x * 7, 0); }).castShadow = true; }); kk++; } void kk;

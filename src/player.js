@@ -5,7 +5,7 @@ import { WATER, riverX } from './world/terrain.js';
 const R = 0.38, H = 1.75, STEP = 0.5;
 export class Player {
   constructor(g) { this.g = g; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = Math.PI; this.pitch = 0.18; this.face = Math.PI; this.setLook(LOOK); this.safe = new THREE.Vector3(); this.safeT = 0; this.camD = 4.4; this.lamp = new THREE.PointLight(0xffc987, 0, 13, 1.7); g.scene.add(this.lamp); this.regen = 0; this.stepT = 0; this.cool = 0; }
-  setLook(l) { if (this.mesh) this.g.scene.remove(this.mesh); this.look = l; this.mesh = makePerson(l); this.g.scene.add(this.mesh); }
+  setLook(l) { if (this.mesh) this.g.scene.remove(this.mesh); this.look = l; this.mesh = makePerson(l); this.mesh.userData.floor = (x, z, y) => this.floor(x, z, y); this.g.scene.add(this.mesh); }
   get zone() { return this.g.world.zone; }
   put(x, z, face = null) { this.pos.set(x, this.g.world.ground(x, z), z); this.vel.set(0, 0, 0); this.safe.copy(this.pos); if (face !== null) { this.face = this.yaw = face; } this.grounded = true; this.sync(0); }
   sync(dt, v = 0) { this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.face; const u = this.mesh.userData; u.lamp(!!this.lampOn && !this.climbing, this.beam); u.tick(dt, v, this.crouch, !this.grounded && !this.climbing, this.climbing); }
