@@ -89,3 +89,6 @@ test('striking: enemies first, then the person in front, and never someone behin
 test('no object crowds a door, so the door is always what you reach for', () => {
   const bad = []; const all = [...world.props.values()]; const door = q => ['door', 'ajar'].includes(q.it.prop) || q.it.id === 'room4'; for (const d of all.filter(door)) for (const q of all) if (q !== d && q.it.zone === d.it.zone && !door(q) && Math.hypot(q.x - d.x, q.z - d.z) < 1.8) bad.push(`${q.it.id} by ${d.it.id}`); assert.deepEqual(bad, []);
 });
+test('a scene set outdoors never moves someone who is indoors, and a bad save is caught', () => {
+  const [x, z] = anchor('inn', 'h'); assert.ok(world.stands('inn', x, z)); assert.ok(world.stands('world', 0, 20)); for (const bad of [['inn', 312, 4.8], ['inn', x, z + 200], ['house', x, z], ['world', 2000, 0], ['world', NaN, 0], ['nowhere', 0, 0]]) assert.equal(world.stands(...bad), false, bad.join(' ')); world.setZone('inn'); assert.equal(world.tile(312, 4.8), '#');
+});

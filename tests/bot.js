@@ -9,6 +9,7 @@ import { CHAPTERS } from '../src/story/chapters.js';
 import { anchor } from '../src/story/places.js';
 import { EVIDENCE } from '../src/story/evidence.js';
 export { sweep } from './phone.js';
+export { scenes } from './scenes.js';
 const tick = (n = 1) => new Promise(r => setTimeout(r, n)); const btn = (t, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.startsWith(t));
 export async function play(g, { until = 11, budget = 45000 } = {}) {
   g.fast = true; g.manual = true; const s = g.state, notes = [], t0 = performance.now(), ends = {}; let ch = 0, idle = 0, steps = 0; const tried = new Map();

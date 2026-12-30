@@ -87,7 +87,9 @@ export class World {
   }
   key(x, z) { const id = this.zoneAt(x); const [ox, oz] = ZONE_ORIGIN[id]; return `${id},${Math.round((x - ox) / T)},${Math.round((z - oz) / T)}`; }
   zoneAt(x) { return x < 1500 ? 'world' : Object.keys(INTERIORS)[Math.min(Object.keys(INTERIORS).length - 1, Math.floor((x - 1950) / 200))]; }
-  tile(x, z) { const id = this.zoneAt(x); const [ox, oz] = ZONE_ORIGIN[id]; return INTERIORS[id].map[Math.round((z - oz) / T)]?.[Math.round((x - ox) / T)] ?? '#'; }
+  /** Whether somebody could really be at this point of this zone. Old saves can be wrong about it. */
+  stands(zone, x, z) { if (!Number.isFinite(x) || !Number.isFinite(z)) return false; if (!INTERIORS[zone]) return zone === 'world' && Math.max(Math.abs(x), Math.abs(z)) < 311; return this.zoneAt(x) === zone && !['#', '_'].includes(this.tile(x, z)); }
+  tile(x, z) { const id = this.zoneAt(x); if (!INTERIORS[id]) return '#'; const [ox, oz] = ZONE_ORIGIN[id]; return INTERIORS[id].map[Math.round((z - oz) / T)]?.[Math.round((x - ox) / T)] ?? '#'; }
   collide(x0, x1, z0, z1, y0, y1, o = {}) {
     const c = { x0, x1, z0, z1, y0, y1, on: true, ...o }; this.colliders.push(c);
     for (let i = Math.floor(x0 / 12); i <= Math.floor(x1 / 12); i++) for (let j = Math.floor(z0 / 12); j <= Math.floor(z1 / 12); j++) { const k = i + ',' + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(c); } return c;
