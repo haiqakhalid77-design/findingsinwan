@@ -9,9 +9,11 @@ export { store };
 export const SAVE_VERSION = 1;
 export const fresh = () => ({
   v: SAVE_VERSION, ch: 1, flags: {}, ev: {}, links: [], threads: [], trust: { mara: 0, elias: 0, rowan: 0, silas: 0, hermit: 0, watcher: 0 },
-  used: {}, topics: {}, log: [], completed: [], endings: [], zone: 'world', pos: null, hp: 100, places: {}, inv: {}, equip: null, battery: 100, time: 0, chAt: 0, at: 0, cards: {}, assists: 0,
+  used: {}, topics: {}, log: [], completed: [], endings: [], zone: 'world', pos: null, hp: 100, places: {}, inv: {}, equip: null, battery: 100, warm: 100, ach: {}, seen: {}, time: 0, chAt: 0, at: 0, prints: [], cards: {}, assists: 0,
 });
 
+/** Conditions about the live world (is it night, is the lamp on). The game fills these in; without it they pass. */
+export const hooks = {};
 /** The one condition language used by every piece of story data. */
 export function met(c, s) {
   if (!c) return true;
@@ -23,10 +25,13 @@ export function met(c, s) {
   if (c.noev && c.noev.some(e => s.ev[e])) return false;
   if (c.links && !c.links.every(l => s.links.includes(l))) return false;
   if (c.items && !c.items.every(i => s.inv[i] > 0)) return false;
+  if (c.fn && !(hooks[c.fn]?.(s) ?? true)) return false;
   if (c.trust && !Object.entries(c.trust).every(([k, v]) => s.trust[k] >= v)) return false;
   return true;
 }
 
+/** Text that changes with the case: a plain string, or [[condition, text], ...] where the first match wins. */
+export const pick = (t, s) => (Array.isArray(t) ? t.find(([c]) => met(c, s))?.[1] : t);
 export const chapterDef = s => CHAPTERS[s.ch - 1];
 export const chapterDone = s => chapterDef(s).objectives.every(o => met(o.done, s));
 export const theoryStatus = (t, s) => t.rules.find(([c]) => met(c, s))[1];
@@ -64,11 +69,12 @@ export function load(raw) {
   let d; try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return null; }
   if (!okObj(d) || !Number.isInteger(d.ch) || d.ch < 1 || d.ch > 10 || d.v > SAVE_VERSION) return null;
   const f = fresh(); const s = { ...f, ...d, v: SAVE_VERSION };
-  for (const k of ['flags', 'used', 'topics', 'places', 'cards', 'ev']) s[k] = okObj(d[k], {});
+  for (const k of ['flags', 'used', 'topics', 'places', 'cards', 'ev', 'ach', 'seen']) s[k] = okObj(d[k], {});
   s.trust = { ...f.trust, ...okObj(d.trust, {}) };
   for (const k of ['links', 'threads', 'log', 'completed', 'endings']) s[k] = Array.isArray(d[k]) ? d[k] : [];
+  const num = n => Number.isFinite(n); s.prints = (Array.isArray(d.prints) ? d.prints : []).filter(t => Array.isArray(t) && t.length < 60 && t.every(p => Array.isArray(p) && p.length === 3 && p.every(num))).slice(0, 3);
   s.ev = Object.fromEntries(Object.entries(s.ev).filter(([k]) => EVIDENCE[k]));
-  s.inv = Object.fromEntries(Object.entries(okObj(d.inv, {})).filter(([k, n]) => ITEMS[k] && Number.isInteger(n) && n > 0).map(([k, n]) => [k, Math.min(n, ITEMS[k].stack || 1)])); if (!s.inv[s.equip]) s.equip = null; s.battery = Number.isFinite(d.battery) ? Math.max(0, Math.min(100, d.battery)) : 100;
+  s.inv = Object.fromEntries(Object.entries(okObj(d.inv, {})).filter(([k, n]) => ITEMS[k] && Number.isInteger(n) && n > 0).map(([k, n]) => [k, Math.min(n, ITEMS[k].stack || 1)])); if (!s.inv[s.equip]) s.equip = null; s.warm = Number.isFinite(d.warm) ? Math.max(0, Math.min(100, d.warm)) : 100; s.battery = Number.isFinite(d.battery) ? Math.max(0, Math.min(100, d.battery)) : 100;
   s.links = s.links.filter(l => LINKS.some(x => x.id === l));
   return s;
 }

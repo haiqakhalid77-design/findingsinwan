@@ -21,18 +21,13 @@ export class TitleScene {
   constructor(g) {
     this.g = g; this.t = 0; this.shot = -1; this.group = new THREE.Group(); g.scene.add(this.group); this.mouse = new THREE.Vector2(0.35, 0.05); this.aim = new THREE.Vector2(0.35, 0.05); this.idle = 99; this.focus = new THREE.Vector3(); this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.dir = new THREE.Vector3(0, 0, -1); this.black = 1;
     this.figs = FIGURES.map(([place, spots], i) => { const u = { time: { value: i * 7 }, cut: { value: -0.3 }, alpha: { value: 0 }, base: { value: 0 } }; const m = makeSilhouette(echoMaterial(u)); this.group.add(m); const f = { m, u, place, spots, n: 0, seen: 0 }; this.stand(f); return f; });
-    this.walker(); this.smoke(); this.flies(); this.move = e => { this.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); this.idle = 0; }; addEventListener('pointermove', this.move);
+    this.walker(); this.su = { time: { value: 0 }, ph: { value: 700 } }; this.flies(); this.move = e => { this.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); this.idle = 0; }; addEventListener('pointermove', this.move);
     const s = g.fx3.spot; this.old = [s.distance, s.angle, s.penumbra]; s.distance = 130; s.angle = 0.115; s.penumbra = 0.9; const u = g.fx3.u; this.oldU = [u.beamLen.value, u.beamCos.value, u.beamFall.value, u.beamNear.value]; u.beamNear.value = 30; u.beamLen.value = 95; u.beamCos.value = Math.cos(0.105); u.beamFall.value = 0.0035; u.grain.value = 1; this.next();
   }
   stand(f) { const [px, pz] = PLACES[f.place], [x, z] = f.spots[f.n % f.spots.length]; const wx = px + x, wz = pz + z, y = this.g.world.ground(wx, wz); f.m.position.set(wx, y, wz); f.u.base.value = y; }
   /** Someone with a lantern, on the evening round. */
   walker() {
     const w = this.w = makePerson({ model: 'hermit' }); const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), new THREE.MeshBasicMaterial({ color: 0xffc977 })); lamp.position.set(-0.32, 0.78, 0.22); w.add(lamp); this.group.add(w); this.route = [[-34, -3], [-9, 6], [5, 7], [30, -9], [14, -11], [-8, -11]]; this.leg = 0; this.k = 0.4; this.light = { zone: 'world', p: [0, 6, 0], c: 0xffb55e, i: 34, r: 18 }; this.g.world.lights.push(this.light);
-  }
-  smoke() {
-    const src = [[4.2, -21.6, 10.6], [22, -24, 8.6], [27, -3, 8.6], [-22, -20, 8.6], [-24, 7, 8.6], [22, 23, 8.6], [-10, 32, 8.6]]; const N = src.length * 26, p = new Float32Array(N * 3), s = new Float32Array(N); for (let i = 0; i < N; i++) { const a = src[i % src.length]; p.set([a[0], a[2] + 0.6, a[1]], i * 3); s[i] = Math.floor(i / src.length) / 26 + (i % src.length) * 0.013; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(s, 1)); this.su = { time: { value: 0 }, ph: { value: 700 } };
-    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.su, transparent: true, depthWrite: false, vertexShader: 'attribute float seed; uniform float time, ph; varying float a; void main(){ float k = fract(seed + time * .045); vec3 q = position; q.y += k * 13.; q.x += k * k * 9. + sin(time * .4 + seed * 30.) * k * 1.4; q.z += cos(time * .3 + seed * 50.) * k * 1.2; a = smoothstep(0., .12, k) * (1. - k) * .17; vec4 m = viewMatrix * vec4(q, 1.); gl_PointSize = ph * (.7 + k * 3.6) / max(1., -m.z); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float a; void main(){ float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(.36,.39,.45), a * smoothstep(.5, .0, r)); }' })); m.frustumCulled = false; this.group.add(m);
   }
   flies() {
     const N = 150, p = new Float32Array(N * 3), s = new Float32Array(N); for (let i = 0; i < N; i++) { const [cx, cz] = PLACES[['village', 'village', 'bridge', 'valley'][i % 4]]; const x = cx + (Math.random() - 0.5) * 80, z = cz + (Math.random() - 0.5) * 80; p.set([x, this.g.world.ground(x, z) + 0.5 + Math.random() * 3, z], i * 3); s[i] = Math.random(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(s, 1));
@@ -63,6 +58,6 @@ export class TitleScene {
     this.su.time.value = this.t; this.su.ph.value = g.renderer.domElement.height; u.time.value = this.t;
   }
   dispose() {
-    const { g } = this, u = g.fx3.u, s = g.fx3.spot; removeEventListener('pointermove', this.move); if (this.fig) g.scene.remove(this.fig); if (this.key) g.scene.remove(this.key); g.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); }); g.world.lights = g.world.lights.filter(l => l !== this.light); [s.distance, s.angle, s.penumbra] = this.old; s.intensity = 0; [u.beamLen.value, u.beamCos.value, u.beamFall.value, u.beamNear.value] = this.oldU; for (const k of ['grain', 'black', 'mistOn', 'beamOn', 'scanOn']) u[k].value = 0; g.cam.fov = 62; g.cam.updateProjectionMatrix();
+    const { g } = this, u = g.fx3.u, s = g.fx3.spot; removeEventListener('pointermove', this.move); if (this.fig) g.scene.remove(this.fig); if (this.key) g.scene.remove(this.key); g.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); }); g.world.lights = g.world.lights.filter(l => l !== this.light); [s.distance, s.angle, s.penumbra] = this.old; s.intensity = 0; [u.beamLen.value, u.beamCos.value, u.beamFall.value, u.beamNear.value] = this.oldU; for (const k of ['grain', 'black', 'mistOn', 'beamOn', 'scanOn']) u[k].value = 0; g.cam.fov = g.fov; g.cam.updateProjectionMatrix();
   }
 }

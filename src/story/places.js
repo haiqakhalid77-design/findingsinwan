@@ -8,10 +8,10 @@ export const PLACES = {
 };
 export const PATHS = [['road', 'village'], ['village', 'trail', 'house'], ['village', 'gate', 'bridge', 'forest', 'camp', 'cave'], ['gate', 'hut'], ['forest', 'towerA'], ['camp', 'towerB'], ['camp', 'towerC'],
   ['village', 'monroad', 'monastery'], ['house', 'setroad', 'settlement'], ['settlement', 'towerroad', 'tower'], ['road', 'valleyroad', 'valley', 'sanctuary']];
-export const PLACE_NAMES = { village: 'Ashwood Village', house: 'Abandoned house', camp: 'Blackpine campsite', cave: 'Hollow Mountain', monastery: 'Monastery', settlement: 'Forgotten Settlement', tower: 'Watchtower', valley: 'Silent Valley' };
+export const PLACE_NAMES = { village: 'Ashwood Village', hut: 'Ranger\'s hut', forest: 'Blackpine trailhead', monroad: 'Mountain road', setroad: 'Settlement road', house: 'Abandoned house', camp: 'Blackpine campsite', cave: 'Hollow Mountain', monastery: 'Monastery', settlement: 'Forgotten Settlement', tower: 'Watchtower', valley: 'Silent Valley' };
 
 // # wall  . floor  _ pit  = crumbling floor  1-9 doors  @ entry  letters = anchors
-export const DOORS = { 1: 'room4', 2: 'storage', 3: 'wall', 4: 'admin_key', 5: 'power', 6: 'archive_on' };
+export const DOORS = { 1: 'room4', 2: 'storage', 3: 'wall', 4: 'admin_key', 5: 'power', 6: 'archive_on', 7: 'clinic_cellar', 8: 'lens', 9: 'gears' };
 export const INTERIORS = {
   inn: { name: 'Ashwood Inn', out: 'inn', style: 'wood', map: [
     '#############', '#r..#m..#..k#', '#..h#n..#...#', '##.####1###.#', '#...........#', '#.B.....t...#', '#...........#', '#.......w...#', '######@######'] },
@@ -28,6 +28,11 @@ export const INTERIORS = {
     '######################', '#@...#..p..#....n....#', '#....#.....#.........#', '#..........5....m....#', '#....#.....#.........#', '##.#####.#######.#####', '#....b.#.c.#..a..r...#', '#......#...#.........#', '#..q...#...#....k....#', '######################'] },
   shelter: { name: 'The Shelter', out: 'valley', outAt: [44, -4], style: 'dark', map: ['#######', '#w..t.#', '#.....#', '#..@..#', '#######'] },
   sanctuary: { name: 'The Hidden Sanctuary', out: 'sanctuary', style: 'lab', map: ['###############', '#......z......#', '#.............#', '#..v.......w..#', '#......t......#', '#.............#', '#......y......#', '#######6#######', '######...######', '######.s.######', '######...######', '######.e.######', '######...######', '######.@.######', '###############'] },
+  clinic: { name: 'The Clinic', out: 'clinic', style: 'wood', map: ['###########', '#b..#..k..#', '#...#.....#', '#.........#', '#...#.....#', '#.d.###7###', '#...#..h..#', '#..@#..c..#', '###########'] },
+  school: { name: 'School Cellar', out: 'settlement', outAt: [-22, -6], style: 'concrete', map: ['###############', '#@..#.........#', '#...#..m......#', '#.....p....l..#', '#...#.........#', '#...###8#######', '#.q.#....n....#', '###############'] },
+  tunnel: { name: 'The Old Tunnel', out: 'village', style: 'cave', map: ['####################', '#@....#####....w..e#', '#....9.....###.....#', '#..g.#####.....#####', '####################'] },
+  dream: { name: '...', out: 'inn', style: 'lab', map: ['#######', '#..z..#', '#.....#', '###.###', '###.###', '###.###', '###.###', '###.###', '###.###', '#.....#', '#..@..#', '#######'] },
+  spare: { name: 'A House in Ashwood', out: 'village', style: 'wood', map: ['#########', '#p..#..c#', '#...#...#', '#.......#', '#.t.#..m#', '#..@#...#', '#########'] },
 };
 export const T = 2.4;
 export const ZONE_ORIGIN = Object.fromEntries(Object.keys(INTERIORS).map((k, i) => [k, [2000 + i * 200, 0]]));

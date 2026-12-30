@@ -1,3 +1,4 @@
+import { DRIFTS, FOLLOWED, HAUNTS, NOTEBOOK } from '../src/story/secrets.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, met, load, connect, completeChapter, chapterDone, canEnding, visibleTheories } from '../src/core/state.js';
@@ -11,6 +12,7 @@ import { TOPICS, PRESENT, GREET, DEFLECT, VILLAGERS } from '../src/story/dialogu
 import { PUZZLES, TOWERS } from '../src/story/puzzles.js';
 import { INTERIORS, PLACES, DOORS, anchor } from '../src/story/places.js';
 import { ECHOES, MAJOR, DEVICES, TRAILS } from '../src/story/echoes.js';
+import { DOCS, PHOTOS, AUDIO, PEOPLE, REMEMBERS, MEMORIES, TALK, ACHIEVEMENTS, ROUTINE, FAILED, FLED } from '../src/story/extras.js';
 import { ITEMS, listInventory, give, discard, equip } from '../src/story/items.js';
 import { NPCS } from '../src/story/bible.js';
 
@@ -44,15 +46,16 @@ test('structure: exactly ten chapters, each with intro, objectives and ending', 
 });
 
 test('every reference in the story data resolves', () => {
-  const flags = new Set(['slept1', 'slept2', 'custodian', 'revealed', 'ended', 'never', ...TRIGGERS.map(t => t.at(-2))]);
+  const flags = new Set(['shown_photo', 'hit_villager', ...DRIFTS.map(d => d.flag), ...HAUNTS.flatMap(h => h.do.filter(d => d.flag).map(d => d.flag)), 'slept1', 'slept2', 'custodian', 'revealed', 'ended', 'never', ...TRIGGERS.map(t => t.at(-2))]);
   const acts = [];
   const walk = (list = []) => list.forEach(a => { acts.push(a); walk(a.solved); if (a.ifThen) { conds.push(a.ifThen[0]); walk(a.ifThen[1]); } });
   const conds = [];
   INTERACTABLES.forEach(i => { walk(i.do); conds.push(i.when, i.need); if (typeof i.at === 'string') anchor(i.zone, i.at); else i.at.forEach(n => assert.ok(Number.isFinite(n), i.id)); if (i.need) assert.ok(i.needSay, i.id); if (!i.keep) assert.ok(i.again || i.when, i.id); });
+  DRIFTS.forEach(d => { conds.push(d.when); assert.ok(d.zone === 'world' ? d.at : INTERIORS[d.zone], d.flag); }); HAUNTS.forEach(h => { conds.push(h.when); if (typeof h.at === 'string') anchor(h.zone, h.at); }); NOTEBOOK.forEach(n => conds.push(n[0])); INTERACTABLES.forEach(i => Array.isArray(i.again) && i.again.forEach(a => conds.push(a[0])));
   RULES.forEach(r => { walk(r.do); conds.push(r.when); });
   for (const n in TOPICS) { assert.ok(NPCS[n] && GREET[n] && DEFLECT[n]); TOPICS[n].forEach(t => { walk(t.do); conds.push(t.when); t.choices?.forEach(c => walk(c.do)); }); GREET[n].forEach(g => conds.push(g[0])); }
   for (const n in PRESENT) for (const e in PRESENT[n]) { assert.ok(EVIDENCE[e], e); walk(PRESENT[n][e].do); }
-  flags.add('towers');
+  flags.add('towers'); ['plate', 'swam', 'deer_near', 'photo_E08', 'photo_E27'].forEach(f => flags.add(f)); for (const p of Object.values(PEOPLE)) p.bio.forEach(b => conds.push(b[0])); ACHIEVEMENTS.forEach(a => typeof a.when === 'object' && conds.push(a.when)); Object.values(TALK).flat().forEach(t => conds.push(t[0])); REMEMBERS.forEach(([n, f]) => conds.push({ flags: [f] }) && assert.ok(NPCS[n])); [...Object.keys(DOCS), ...Object.keys(PHOTOS), ...Object.keys(AUDIO), ...Object.keys(MEMORIES)].forEach(e => assert.ok(EVIDENCE[e], e));
   acts.forEach(a => { if (a.flag) flags.add(a.flag); if (a.ev) assert.ok(EVIDENCE[a.ev], a.ev); if (a.puzzle) assert.ok(PUZZLES[a.puzzle], a.puzzle);
     if (a.item) assert.ok(ITEMS[a.item[0]], a.item[0]);
     if (a.go) { if (a.go[0] === 'world') assert.ok(EXITS[a.go[1]] || PLACES[a.go[1]], a.go[1]); else anchor(a.go[0], a.go[1]); } });
@@ -85,6 +88,9 @@ test('puzzles are solvable and unambiguous', () => {
     if (p.type === 'arrange') assert.deepEqual(p.items.map(i => i.slot).sort(), p.slots.map(s => s.id).sort(), id);
     if (p.type === 'panels') p.panels.forEach(x => assert.ok(x.options[x.answer]));
   }
+  // The light bench: exactly one arrangement works, and it isn't the starting one.
+  const B = PUZZLES.beam, trace = m => { let [x, y] = B.source, [dx, dy] = [1, 0]; for (let i = 0; i < 60; i++) { if (x === B.target[0] && y === B.target[1]) return true; const k = B.mirrors.findIndex(q => q[0] === x && q[1] === y); if (k >= 0) [dx, dy] = m[k] ? [-dy, -dx] : [dy, dx]; x += dx; y += dy; if (x < 0 || y < 0 || x >= B.size[0] || y >= B.size[1] || B.blocks.some(b => b[0] === x && b[1] === y)) return false; } return false; }; const wins = Array.from({ length: 16 }, (_, n) => [0, 1, 2, 3].map(i => n >> i & 1)).filter(trace); assert.equal(wins.length, 1); assert.notDeepEqual(wins[0], [1, 0, 1, 0]);
+  const G = PUZZLES.gears, sol = []; for (const a of G.tray) for (const b of G.tray) if (a !== b && G.drive + a === G.gaps[0] && a + b === G.gaps[1] && b + G.last === G.gaps[2]) sol.push([a, b]); assert.equal(sol.length, 1); const P = PUZZLES.prints; assert.deepEqual(P.cards.find(c => c.id === P.answer).p, P.lifted); assert.equal(P.cards.filter(c => String(c.p) === String(P.lifted)).length, 1);
   assert.deepEqual([...TOWERS.order].sort(), ['A', 'B', 'C']);
 });
 
@@ -122,7 +128,7 @@ test('no text before chapter 10 identifies Sinwan', () => {
   const text = [];
   const dig = (v, k) => { if (typeof v === 'string') { if (!['truth', 'id'].includes(k)) text.push(v); } else if (v && typeof v === 'object') for (const x in v) dig(v[x], x); };
   dig(CHAPTERS); dig(TOPICS); dig(PRESENT); dig(DEFLECT); dig(VILLAGERS); dig(PUZZLES); dig(LINKS); dig(THEORIES); dig(QUESTIONS); dig(SIDE);
-  dig(ECHOES); dig(INTERACTABLES); dig(Object.values(EVIDENCE).filter(e => !e.spoiler));
+  const { E38, ...tapes } = AUDIO; void E38; dig(DOCS); dig(PHOTOS); dig(tapes); dig(PEOPLE); dig(REMEMBERS); dig(MEMORIES); dig(TALK); dig(FAILED); dig(HAUNTS); dig(FOLLOWED); dig(NOTEBOOK); dig(FLED); dig(ACHIEVEMENTS); dig(GREET); dig(ECHOES); dig(INTERACTABLES); dig(Object.values(EVIDENCE).filter(e => !e.spoiler));
   const s = fresh(); s.ch = 9;
   for (const t of text) for (const part of t.split(/(?<=[.!?"])\s+/)) assert.ok(!['spoiler', 'identity'].includes(violatesCanon(part.slice(0, 600), s)), part);
 });
@@ -149,4 +155,10 @@ test('board: wrong links are kept as theories, endings are gated', () => {
   assert.ok(connect(s, 'E01', 'E20').invalid); assert.ok(canEnding('A', s) && canEnding('B', s) && !canEnding('C', s));
   ['H1', 'H2', 'H3', 'H5', 'H6'].forEach(h => { s.ev[h] = {}; }); connect(s, 'H5', 'H6'); assert.ok(canEnding('C', s));
   assert.ok(visibleTheories(s).every(t => ['confirmed', 'partial', 'unverified', 'contradicted'].includes(t.status)));
+});
+test('the world changes behind your back, never in front of you, and never needs you to notice', async () => {
+  const { load: read } = await import('../src/core/state.js'); const all = JSON.stringify(CHAPTERS.map(c => c.objectives)); for (const f of [...DRIFTS.map(d => d.flag), 'spare_in', 'heard_step', 'heard_wireless', 'said_never', 'shown_photo']) assert.ok(!all.includes(f), 'an objective depends on ' + f);
+  for (const d of DRIFTS) assert.ok(!d.at || d.r >= 30, d.flag + ' could change in view');
+  const s = fresh(); s.flags.met_mara = true; const labels = () => topicsFor('mara', s).filter(t => t.label === 'Did Sinwan stay here?'); assert.equal(labels().length, 1); const before = labels()[0].say; s.flags.said_once = true; s.ev.E08 = { t: 0 }; assert.equal(labels().length, 1); assert.notEqual(labels()[0].say, before); s.flags.said_never = true; assert.ok(topicsFor('mara', s).some(t => t.id === 'm_changed'));
+  const r = read({ ...fresh(), prints: [[[1, 2, 3]], 'x', [[1, 'a', 2]], [[1, 2, NaN]]] }); assert.deepEqual(r.prints, [[[1, 2, 3]]]); assert.deepEqual(read({ v: 1, ch: 2 }).prints, []);
 });

@@ -1,5 +1,5 @@
 // Runs authored story actions. The host supplies presentation (say, puzzle, go...).
-import { met } from './state.js';
+import { met, pick } from './state.js';
 import { EVIDENCE } from '../story/evidence.js';
 import { RULES } from '../story/interactables.js';
 import { give, ITEMS } from '../story/items.js';
@@ -50,7 +50,7 @@ export async function interact(g, it) {
   const s = g.state;
   if (!met(it.when, s)) return;
   if (it.need && !met(it.need, s)) return g.say(it.needSay);
-  if (s.used[it.id] && !it.keep) return g.say(it.again || 'Nothing more here.');
+  if (s.used[it.id] && !it.keep) return g.say(pick(it.again, s) || 'Nothing more here.');
   const ok = await run(g, it.do);
   if (ok) { s.used[it.id] = true; g.changed?.(); }
 }

@@ -55,5 +55,9 @@ export const SIDE = [
   { id: 'S1', title: 'The second cup', text: 'Go back to the house after dark and look at the cups again.', when: { ch: 3, ev: ['E06'] }, done: { ev: ['H1'] } },
   { id: 'S2', title: 'The boots in Blackpine', text: 'Connect the two sets of prints, then ask Rowan about them.', when: { ev: ['E12', 'E13'] }, done: { flags: ['rowan_boots'] } },
   { id: 'S3', title: 'The archivist\'s ink', text: 'Compare the travel ledger with the incident record, then ask Silas.', when: { ev: ['E04', 'E26'] }, done: { flags: ['silas_admits'] } },
+  { id: 'S5', title: 'The forced cabinet', text: 'Something was taken from the clinic years ago. The cabinet may still remember by whom.', when: { ch: 1, flags: ['w_elias'] }, done: { flags: ['prints'] } },
+  { id: 'S6', title: 'A way under the clinic', text: 'Pell says there is a tunnel. Find where it goes, and who dug it.', when: { flags: ['clinic_cellar'] }, done: { flags: ['tunnel_note'] } },
+  { id: 'S7', title: 'The lens room', text: 'There are steps down beside the settlement school. The teacher left something behind for a clever child.', when: { flags: ['in_set'] }, done: { flags: ['teacher_note'] } },
+  { id: 'S8', title: 'After ten', text: 'The handset below the watchtower only speaks at night.', when: { ch: 7, flags: ['in_tower'] }, done: { flags: ['nightradio'] } },
   { id: 'S4', title: 'The end of the tape', text: 'The watchtower tape runs longer than the message on it.', when: { ev: ['E28'] }, done: { ev: ['H5'] } },
 ];

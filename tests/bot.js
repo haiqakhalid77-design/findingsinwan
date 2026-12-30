@@ -8,6 +8,7 @@ import { LINKS } from '../src/story/board.js';
 import { CHAPTERS } from '../src/story/chapters.js';
 import { anchor } from '../src/story/places.js';
 import { EVIDENCE } from '../src/story/evidence.js';
+export { sweep } from './phone.js';
 const tick = (n = 1) => new Promise(r => setTimeout(r, n)); const btn = (t, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.startsWith(t));
 export async function play(g, { until = 11, budget = 45000 } = {}) {
   g.fast = true; g.manual = true; const s = g.state, notes = [], t0 = performance.now(), ends = {}; let ch = 0, idle = 0, steps = 0; const tried = new Map();
@@ -16,7 +17,7 @@ export async function play(g, { until = 11, budget = 45000 } = {}) {
   while (s.ch < until && !s.flags.ended) {
     if (performance.now() - t0 > budget) { notes.push(`out of time in chapter ${s.ch} (${s.zone}): ${CHAPTERS[s.ch - 1].objectives.filter(o => !met(o.done, s)).map(o => o.id)}`); break; }
     if (s.ch !== ch) { ch = s.ch; ends[ch] = Math.round(performance.now() - t0); tried.clear(); } await idleWait(); if (g.locked) { notes.push(`locked: busy ${g.busy}, modals ${g.ui.modals}, chapter ${s.ch}`); break; } g.frame(0.016); steps++; s.hp = 100; const zone = g.world.zone;
-    const trig = TRIGGERS.find(t => t[0] === zone && !s.flags[t.at(-2)] && met(t.at(-1), s)); if (trig) { const [x, z] = typeof trig[1] === 'string' ? anchor(zone, trig[1]) : [trig[1], trig[2]]; g.player.put(x, z); g.trT = 0; g.world1(0.01); if (!s.flags[trig.at(-2)]) notes.push('trigger failed ' + trig.at(-2)); await tick(8); continue; }
+    if (zone === 'school' && !s.flags.plate) { const [px, pz] = anchor('school', 'p'); g.world.moveCrate(g.world.crates.find(c => c.zone === 'school'), px, pz); g.player.put(px - 4, pz); g.world1(0.01); } g.player.lampOn = true; const trig = TRIGGERS.find(t => t[0] === zone && !s.flags[t.at(-2)] && met(t.at(-1), s)); if (trig) { const [x, z] = typeof trig[1] === 'string' ? anchor(zone, trig[1]) : [trig[1], trig[2]]; g.player.put(x, z); g.trT = 0; g.world1(0.01); if (!s.flags[trig.at(-2)]) notes.push('trigger failed ' + trig.at(-2)); await tick(8); continue; }
     const link = LINKS.find(l => !s.links.includes(l.id) && [l.a, l.b].every(x => s.ev[x] || x === 'N:mara' && s.topics.mara)); if (link) { g.ui.file('Board'); const cards = [...document.querySelectorAll('.card')]; for (const x of [link.a, link.b]) cards.find(c => c.textContent.startsWith(EVIDENCE[x]?.title || 'Mara'))?.click(); if (!s.links.includes(link.id)) notes.push('link failed ' + link.id); g.ui.closeFile?.(); await tick(8); continue; }
     const boss = g.enemies.find(e => e.kind === 'custodian' && !e.down && e.zone === zone); if (boss) { let k = 0; while (!boss.down && k++ < 60) { s.hp = 100; g.player.put(boss.pos.x, boss.pos.z - 1.5, 0); g.player.cool = 0; g.player.attack(); await tick(150); g.frame(0.05); } if (!s.flags.custodian) notes.push('boss survived'); else notes.push(`custodian fell in ${k} blows`); continue; } g.clearEnemies();
     const items = [...g.world.props.values()].filter(q => q.shown && q.it.zone === zone && met(q.it.need, s)); const key = q => q.it.id + s.ch; let pick = items.find(q => !s.used[q.it.id] && !q.it.keep) || null;

@@ -29,11 +29,11 @@ export const INTERACTABLES = [
   i('x_shelter', 'shelter', '@', 'exit', 'Go outside', [go('world', 'shelter')], { keep: true }),
 
   // ---- Chapter 1 ----------------------------------------------------------
-  i('notice', 'world', at('village', 9, 3), 'board', 'Examine the noticeboard', [{ puzzle: 'notice', solved: [{ ev: 'E01' }, { say: 'The name, in large type. The word MISSING. And a clean square where a face should go.' }] }], { again: 'The notice is back where it was. The blank square looks at you.' }),
+  i('notice', 'world', at('village', 9, 3), 'board', 'Examine the noticeboard', [{ puzzle: 'notice', solved: [{ ev: 'E01' }, { say: 'The name, in large type. The word MISSING. And a clean square where a face should go.' }] }], { again: [[{ ch: 9 }, 'The face is nearly finished. Everything is there but the eyes, and somebody has rubbed those out so often that the paper has gone thin.'], [{ ch: 7 }, 'There is a chin now, and a jaw, and something wound round the neck. Whoever is drawing it works slowly, and only when you are away.'], [{ ch: 4 }, 'Somebody has started to draw in the blank square. One pencil line: the side of a head.'], [{}, 'The notice is back where it was. The blank square looks at you.']] }),
   i('symbol', 'world', at('inn', 2, -8.3), 'symbol', 'Look at the mark on the wall', [{ ev: 'E02' }, { say: 'You put your hand flat against it. Shoulder height. Your shoulder.' }], { again: 'An open ring, three arcs.' }),
   i('ledger', 'office', 'b', 'book', 'Read the road ledger', [{ ev: 'E04' }], { again: 'Four arrivals. No departures.' }),
   i('trailstart', 'world', at('trail'), 'gate', 'Move the fallen gate', [{ flag: 'trail' }, { say: 'It has been dragged across the path from this side. Not to keep something in. To stop somebody going back.' }], { again: 'The trail runs east, to a roof between the trees.' }),
-  i('bell', 'world', at('village', -14, -9), 'none', 'The bell tower', [{ say: 'There is no rope. There hasn\'t been for years, from the look of the hook. You heard it ring as you came in.' }], { keep: true }),
+  i('bell', 'world', at('village', -14, -9), 'none', 'The bell tower', [{ say: 'There is no rope. There hasn\'t been for years, from the look of the hook. You heard it ring as you came in.' }], { keep: true, when: { not: ['drift_bell'] } }),
   i('bed', 'inn', 'r', 'none', 'Sleep', [{ fn: 'sleep' }], { keep: true }),
   i('room4', 'inn', '1', 'none', 'Room Four', [{ flag: 'room4' }, { say: 'The spare key turns as if it is used every night.' }], { when: { not: ['room4'] }, need: { flags: ['room4key'] }, needSay: 'Locked. The brass around the keyhole is the brightest thing in the corridor.' }),
 
@@ -147,6 +147,33 @@ export const INTERACTABLES = [
   i('card5', 'mon', 'b', 'card', 'A postcard', [{ item: ['card5', 1] }], { off: [0, 3], again: 'Gone.' }), i('card7', 'comms', 'r', 'card', 'A postcard', [{ item: ['card7', 1] }], { off: [0, 3], again: 'Gone.' }),
   ...[['ropeE', 'ropeW'], ['ropeW', 'ropeE']].map(([a, b]) => i('r_' + a, 'world', a === 'ropeE' ? [-57, 24] : [-83, 24], 'anchor', 'An iron ring above the river', [{ fn: 'climb' }, go('world', b)], { keep: true, need: { items: ['rope'] }, needSay: 'An iron ring, polished by use. With a rope you could cross here.' })),
   i('r_cave1', 'cave', '@', 'anchor', 'An iron ring over the chasm', [{ fn: 'climb' }, go('cave', 'q')], { keep: true, off: [2.4, 4.6], need: { items: ['rope'] }, needSay: 'An iron ring. With a rope you could swing across.' }), i('r_cave2', 'cave', 'q', 'anchor', 'An iron ring over the chasm', [{ fn: 'climb' }, go('cave', '@')], { keep: true, off: [-1.6, 0.9], need: { items: ['rope'] }, needSay: 'An iron ring. With a rope you could swing back.' }),
+  // ---- Side investigations and their rooms ---------------------------------
+  i('d_clinic', 'world', at('clinic', 0, 3.9), 'door', 'Enter the clinic', [go('clinic')], { keep: true }), i('x_clinic', 'clinic', '@', 'exit', 'Go outside', [go('world', 'clinic')], { keep: true }),
+  i('d_school', 'world', at('settlement', -24.5, -2.5), 'hatch', 'Cellar steps', [go('school')], { keep: true }), i('x_school', 'school', '@', 'exit', 'Climb the steps', [go('world', 'school')], { keep: true }),
+  i('forced', 'clinic', 'k', 'cabinet', 'A cabinet that has been forced', [{ puzzle: 'prints', solved: [{ flag: 'prints' }, { say: 'Silas. The archivist, in the doctor\'s cabinet. One folder is missing between S and T, and has been missing long enough for the others to lean into the gap.\n\nBehind the cabinet a draught moves the dust. There is a door here.' }, { flag: 'clinic_cellar' }] }], { need: { items: ['magnifier'] }, needSay: 'Somebody forced this lock, years ago. There are smudges on the steel, too fine to read with the naked eye. A magnifying glass would do it.', again: 'Between S and T, a gap.' }),
+  i('cellar', 'clinic', 'c', 'cabinet', 'Old case notes', [{ flag: 'cellar_notes' }, { say: '"Oct. 74. S. came for the file. I let him think I was asleep." Elias\'s handwriting. It is the only untidy page in the building.' }], { again: '"I let him think I was asleep."' }),
+  i('d_tunnel', 'clinic', 'h', 'hatch', 'Lift the trapdoor', [go('tunnel')], { keep: true }), i('x_tunnel', 'tunnel', '@', 'exit', 'Back up to the clinic', [go('clinic', 'h')], { keep: true }), i('x_well', 'tunnel', 'e', 'exit', 'Climb the rungs in the well', [go('world', 'well')], { keep: true, off: [0, 1] }),
+  i('d_well', 'world', at('village', 0, 3.6), 'none', 'Rungs inside the well', [go('tunnel', 'e')], { keep: true, when: { flags: ['gears'] } }),
+  i('gearbox', 'tunnel', 'g', 'machine', 'A gate worked by gears', [{ puzzle: 'gears', solved: [{ flag: 'gears' }, { sound: 'power' }, { say: 'Teeth find teeth. The gate goes up in jerks, like something being woken.' }] }], { again: 'The gate stays up.' }),
+  i('tunnelwall', 'tunnel', 'w', 'symbol', 'A bare patch of wall', [{ flag: 'tunnel_note' }, { say: 'In the slant of the flashlight, scratches turn into letters:\n\n"M. and S. were here. We dug this so nobody can ever lock us in. 1931."\n\nTwo small handprints, side by side.' }], { need: { fn: 'lamp' }, needSay: 'Bare rock. Or nearly. If you had a light to hold across it...', again: '"So nobody can ever lock us in."' }),
+  i('mirrors', 'school', 'm', 'machine', 'A bench of mirrors', [{ puzzle: 'beam', solved: [{ flag: 'lens' }, { say: 'The beam touches the far wall, and the wall opens. A teacher\'s idea of a cupboard.' }] }], { need: { flags: ['plate'] }, needSay: 'Mirrors on pivots, and a lamp that doesn\'t light. A cable runs from the bench to a steel plate in the floor. The plate springs back when you step off it. It wants something heavy.', again: 'The light still lies across the room like a ruler.' }),
+  i('teacher', 'school', 'n', 'book', 'The teacher\'s desk', [{ flag: 'teacher_note' }, { item: ['battery', 2] }, { say: '"To whoever solves it. You were always going to be one of mine.\n\nThey have asked us to teach the children that there was a fire on the 19th. I taught them light instead. It goes where it is sent, and it can be bent, but it never forgets where it came from."' }], { again: '"It never forgets where it came from."' }),
+  i('nightradio', 'world', at('tower', 5.5, 6), 'tape', 'A handset, whispering', [{ flag: 'nightradio' }, { say: 'It only speaks after dark. A list of ordinary things, read by somebody who is trying not to cry: "Kettle. Window. Third step. Yellow paint. Good night. Good night."' }], { when: { ch: 7 }, need: { fn: 'night' }, needSay: 'Dead, by daylight. There is a note taped to it: "after ten."', again: 'Only the wind now. "Good night," you say, in case.' }),
+  i('rest1', 'world', at('hut', 5, 3), 'fire', 'Rest by the fire', [{ fn: 'rest' }], { keep: true }), i('rest2', 'world', at('camp', 0.9, 1.3), 'none', 'Rest a while', [{ fn: 'rest' }], { keep: true }), i('rest3', 'shelter', 't', 'none', 'Rest on the bench', [{ fn: 'rest' }], { keep: true, off: [1.6, 1.6] }),
+  // ---- What the village hides. Unmarked: see secrets.js ---------------------
+  i('v_door', 'world', [-10, 29.1], 'door', 'Try the door', [{ flag: 'tried_door' }, { say: 'Locked. Through the gap in the curtains there is one chair, one table, and dust on both.' }], { keep: true, when: { not: ['drift_door'] } }),
+  i('v_open', 'world', [-10, 29.1], 'ajar', 'The door is open', [{ ifThen: [{ flags: ['tried_door'], not: ['spare_in'] }, [{ say: 'It was locked yesterday. You tried it yourself.' }]] }, { ifThen: [{ not: ['tried_door', 'spare_in'] }, [{ say: 'Every other door in the square is shut. This one is open by the width of a hand.' }]] }, { flag: 'spare_in' }, go('spare')], { keep: true, when: { flags: ['drift_door'] } }),
+  i('x_spare', 'spare', '@', 'exit', 'Go outside', [go('world', 'spare')], { keep: true }),
+  i('watched', 'spare', 'p', 'photo', 'A photograph, face up', [{ fn: 'watched' }], { keep: true, when: { not: ['drift_empty'] } }),
+  i('lookout', 'spare', 't', 'cups', 'A table, laid', [{ say: 'Two cups. One is empty. The other is full, and too hot to hold.\n\nThere are two lumps of sugar in the saucer.' }], { keep: true, when: { not: ['drift_empty'] } }),
+  i('scarf', 'spare', 'm', 'coat', 'Something ochre on a hook', [{ say: 'A scarf. Ochre wool, darned at one end in brown because whoever darned it had run out of ochre.\n\nYour hand goes to your neck. You are wearing yours. You find the darn with your thumb.' }], { keep: true, when: { not: ['drift_empty'] } }),
+  i('notebook', 'spare', 'c', 'book', 'A notebook on the sill', [{ fn: 'notebook' }], { keep: true, when: { not: ['drift_empty'] } }),
+  i('sp_gone', 'spare', 't', 'none', 'An empty room', [{ say: 'No table. No scarf, no photograph, no cups. Four clean shapes in the dust where they stood.\n\nThe rest of the dust is years old, and there is only one set of footprints in it. Yours.' }], { keep: true, when: { flags: ['drift_empty'] } }),
+  i('wireless', 'inn', 't', 'wireless', 'The wireless', [{ ifThen: [{ not: ['heard_wireless'] }, [{ say: 'A dance band, very far away. Mara keeps it turned down to almost nothing.' }]] }, { ifThen: [{ flags: ['heard_wireless'] }, [{ say: 'The dial hasn\'t moved. It is the same station it always was, and there is a dance band on it.' }]] }], { keep: true, off: [2.4, -2.75] }),
+  i('bird2', 'house', 'j', 'small', 'Something small on the floor', [{ say: 'A small carved bird.\n\nYou take yours out of your pocket and hold them side by side. The same nick under the beak. The same wing that sticks.\n\nThis one isn\'t empty. There is a curl of paper inside, and two words on it: "Not yet."' }], { off: [1.6, 0.6], when: { flags: ['drift_bird'] }, again: 'You leave it where it is. The one in your pocket is still there. You check twice.' }),
+  i('bell2', 'world', at('village', -14, -9), 'bellrope', 'The bell tower', [{ say: 'There is a rope.\n\nThere was a hook, and no rope. You remember the hook. This is old rope, gone smooth and dark at one place, and when you reach up, that is where your hand goes.' }], { keep: true, when: { flags: ['drift_bell'] } }),
+  i('phrases', 'clinic', 'b', 'tape', 'A reel marked "Household, set 3"', [{ sound: 'static' }, { fn: 'phrases' }, { ifThen: [{ flags: ['heard_step'] }, [{ say: 'You have heard this before. The same words, with the same small breath in the middle.\n\nMara said it to you on your way out of the inn, as if she had only just thought of it.' }]] }, { ifThen: [{ not: ['heard_step'] }, [{ say: 'It is only a sentence about a step. You couldn\'t say why you want to sit down.' }]] }], { off: [0, 0.4], keep: true, when: { flags: ['drift_reel'] } }),
+  i('dreamdoor', 'dream', 'z', 'exit', 'Open the door', [{ flag: 'dreamed' }, { fn: 'wake' }], { keep: true, off: [0, -0.6] }),
 ];
 
 // Rules that fire by themselves when their condition becomes true.
@@ -158,7 +185,7 @@ export const RULES = [
 // Places that set a flag when walked into: [zone, x, z, radius, flag, condition]
 export const TRIGGERS = [
   ['world', 0, 14, 26, 'in_village', {}],
-  ['world', ...at('bridge', -13, 0), 9, 'crossed', { ch: 3 }],
+  ['world', ...at('bridge', -14, 0), 24, 'crossed', { ch: 3, fn: 'west' }],
   ['world', ...at('hut', 2, 5), 9, 'safe', { ch: 3, flags: ['towers'] }],
   ['cave', 'e', 6, 'chasm', { ch: 4 }],
   ['world', ...at('settlement'), 36, 'in_set', { ch: 6 }],
@@ -167,10 +194,12 @@ export const TRIGGERS = [
 // Where people stand. First match wins. (Conditions as usual.)
 export const SPOTS = {
   mara: [[{ flags: ['revealed'] }, 'inn', 'B'], [{}, 'inn', 'B']],
-  elias: [[{ ch: 6, maxCh: 6, flags: ['escaped'] }, 'world', at('settlement', 4, -26)], [{}, 'world', at('clinic', 0, 5)]],
+  elias: [[{ ch: 6, maxCh: 6, flags: ['escaped'] }, 'world', at('settlement', 4, -26)], [{}, 'world', at('clinic', 4.4, 5.6)]],
   rowan: [[{ ch: 9 }, 'world', at('valley', -4, -40)], [{ ch: 3, maxCh: 3 }, 'world', at('gate', 0, 2)], [{}, 'world', at('gate', 14, 6)]],
   silas: [[{}, 'office', 's']],
   hermit: [[{ ch: 5 }, 'mon', 'x']],
   watcher: [[{ ch: 10, flags: ['archive_on'] }, 'sanctuary', 'w']],
 };
-export const EXITS = { arch: [P.settlement[0] + 8, P.settlement[1] - 28], shelter: [P.valley[0] + 44, P.valley[1] - 3], inn: at('inn', 0, 5), office: at('office', -7, 0), house: at('house', -9.5, 0), cave: at('cave', 0, 3), monastery: at('monastery', 0, 14.5), tower: at('tower', 0, 7.5), ropeE: [-55, 24], ropeW: [-85, 24] };
+export const EXITS = { arch: [P.settlement[0] + 8, P.settlement[1] - 28], shelter: [P.valley[0] + 44, P.valley[1] - 3], inn: at('inn', 0, 5), office: at('office', -7, 0), house: at('house', -9.5, 0), cave: at('cave', 0, 3), monastery: at('monastery', 0, 14.5), tower: at('tower', 0, 7.5), ropeE: [-55, 24], ropeW: [-85, 24], clinic: at('clinic', 0, 6.4), school: [P.settlement[0] - 22, P.settlement[1] - 1], well: at('village', 0, 5.4), spare: [-10, 27.3] };
+/** Things heavy enough to matter: [zone, x or anchor, z, size]. */
+export const CRATES = [['school', 'q', 0, 1], ['world', P.village[0] + 13, P.village[1] + 7, 0.9], ['world', P.village[0] - 27, P.village[1] + 15, 1], ['world', P.settlement[0] - 14, P.settlement[1] + 6, 1.1], ['facility', 'q', 3.4, 1]];

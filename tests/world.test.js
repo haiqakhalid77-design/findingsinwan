@@ -43,7 +43,8 @@ test('everything indoors can be walked to once doors are open', () => {
 test('the bridge can be jumped both ways at a run, and not walked', () => {
   world.setZone('world'); const jump = (dir, gap) => q => ({ KeyW: 1, ShiftLeft: 1, Space: dir < 0 ? q.pos.x < gap : q.pos.x > gap });
   drive(-58, -8, -Math.PI / 2, 4, jump(-1, -69.8)); assert.ok(p.pos.x < -78, 'west ' + p.pos.x); drive(-88, -8, Math.PI / 2, 4, jump(1, -76)); assert.ok(p.pos.x > -68, 'east ' + p.pos.x);
-  drive(-58, -8, -Math.PI / 2, 8, { KeyW: 1 }); assert.ok(p.pos.x > -73, 'walked across');
+  g.state.flags.swam = false; drive(-58, -8, -Math.PI / 2, 4.5, { KeyW: 1 }); assert.ok(g.state.flags.swam && p.pos.y < 4, 'falls in rather than walking across');
+  let dry = false; hold(14, { KeyW: 1 }, q => (dry = !q.swim && q.pos.y > 3)); assert.ok(dry && p.pos.x < -78, `swims to the far bank: ${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)}`);
 });
 test('the cave: chasm can be crossed there and back, and falling is survivable', () => {
   world.setZone('cave'); world.doors.forEach(d => { d.col.on = false; }); const [ox, oz] = ZONE_ORIGIN.cave; const X = c => ox + c * T, Z = r => oz + r * T;
@@ -68,4 +69,23 @@ test('echoes walk through open space, move as authored, and stay anonymous', asy
 });
 test('no clue is buried in a wall or in the ground', () => {
   const bad = []; world.props.forEach(q => { if (q.col) q.col.on = false; }); for (const q of world.props.values()) { if (['none', 'door', 'exit', 'mirror', 'mirrorcloth', 'stonedoor', 'panel'].includes(q.it.prop)) continue; world.setZone(q.it.zone); const y = q.y + ({ symbol: 1.5, tape: 0.5, small: 0.6, hatch: 0.2, tracks: 0.2, gate: 0.5 }[q.it.prop] ?? 1); if (world.solid(q.x, y, q.z)) bad.push(q.it.id); } world.props.forEach(q => { if (q.col) q.col.on = true; }); assert.deepEqual(bad, []);
+});
+test('crates can be pushed and pulled, stop at walls, and the school crate can reach its plate', () => {
+  world.setZone('school'); const c = world.crates.find(q => q.zone === 'school'), [px, pz] = anchor('school', 'p'), size = 0.3; const free = (x, z) => { c.col.on = false; const h = c.s / 2 - 0.03; let ok = true; for (const [a, b] of [[-h, -h], [h, -h], [-h, h], [h, h], [0, 0]]) if (world.solid(x + a, 0.4, z + b)) ok = false; c.col.on = true; return ok; }; const q = [[0, 0]], seen = new Set(['0,0']); let hit = false; while (q.length && !hit) { const [i, j] = q.shift(), x = c.home[0] + i * size, z = c.home[1] + j * size; if (Math.hypot(x - px, z - pz) < 0.75) hit = true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + a) + ',' + (j + b); if (!seen.has(k) && Math.abs(i + a) < 60 && Math.abs(j + b) < 40 && free(c.home[0] + (i + a) * size, c.home[1] + (j + b) * size)) { seen.add(k); q.push([i + a, j + b]); } } } assert.ok(hit, 'crate cannot reach the plate');
+  const x0 = c.x; p.put(c.x - 1.05, c.z, Math.PI / 2); p.grab = c; hold(0.6, { KeyW: 1 }); const pushed = c.x - x0; assert.ok(Math.abs(pushed) > 0.3, 'push ' + pushed); hold(0.6, { KeyS: 1 }); assert.ok(Math.abs(c.x - x0) < Math.abs(pushed), 'pull'); hold(12, { KeyW: 1 }); assert.ok(!world.solid(c.x, 0.4, c.z) || c.col.on); p.release(); world.moveCrate(c, ...c.home);
+});
+test('nobody stands in the way of a door', async () => { const bad = []; for (const n in SPOTS) for (const [, z, a] of SPOTS[n]) { const [x, zz] = typeof a === 'string' ? anchor(z, a) : a; for (const q of world.props.values()) if (q.it.zone === z && ['door', 'exit', 'hatch'].includes(q.it.prop) && Math.hypot(q.x - x, q.z - zz) < 2) bad.push(`${n} at ${q.it.id}`); } assert.deepEqual(bad, []); });
+test('people are solid: nobody can be walked, run or jumped through, and nobody blocks a room', () => {
+  world.setZone('world'); const [cx, cz] = [110, -60], o = { pos: new THREE.Vector3(cx, world.ground(cx, cz), cz), r: 0.72, who: 'npc' }; g.people = () => [o];
+  for (const [off, keys] of [[0, { KeyW: 1 }], [0, { KeyW: 1, ShiftLeft: 1 }], [0.3, { KeyW: 1, ShiftLeft: 1 }], [0, { KeyW: 1, ShiftLeft: 1, Space: 1 }]]) { let min = 9; p.put(cx + off, cz - 5, 0); for (let i = 0; i < 120; i++) { p.update(1 / 60, keys, false); if (Math.abs(p.pos.y - o.pos.y) < 1.4) min = Math.min(min, Math.hypot(p.pos.x - cx, p.pos.z - cz)); } assert.ok(min > 0.68, `got ${min.toFixed(2)} from them`); if (off) assert.ok(p.pos.z > cz + 1, 'slides past'); }
+  p.put(cx, cz, 0); for (let i = 0; i < 60; i++) p.update(1 / 60, {}, false); assert.ok(Math.hypot(p.pos.x - cx, p.pos.z - cz) > 0.68, 'starting inside someone frees you');
+  world.doors.forEach(d => { d.col.on = false; }); const bad = [], hits = p.hits; for (const n in SPOTS) for (const [, z, a] of SPOTS[n]) { if (typeof a !== 'string') continue; world.setZone(z); const [ox, oz] = ZONE_ORIGIN[z], [nx, nz] = anchor(z, a); p.hits = (x, zz) => Math.hypot(x - nx, zz - nz) < 0.72 || hits.call(p, x, zz); const reach = flood([anchor(z, '@')], 0.3, (x, zz) => x > ox - 3 && x < ox + 60 && zz > oz - 3 && zz < oz + 45 && world.tile(x, zz) !== '_'); for (const it of INTERACTABLES) if (it.zone === z) { const [x, , zz] = world.posOf(it); if (!reach(x, zz)) bad.push(`${n} blocks ${it.id}`); } }
+  p.hits = hits; world.doors.forEach(d => { d.col.on = true; }); g.people = undefined; assert.deepEqual(bad, []);
+});
+test('striking: enemies first, then the person in front, and never someone behind you', async () => {
+  world.setZone('world'); const at = (x, z, id) => ({ pos: new THREE.Vector3(x, world.ground(x, z), z), r: 0.7, who: 'npc', id }); let got = []; g.struck = o => got.push(o.id); const go = async () => { got = []; p.cool = 0; p.put(110, -60, 0); p.attack(); await new Promise(r => setTimeout(r, 160)); return got; };
+  g.people = () => [at(110, -58.8, 'front'), at(110, -61, 'behind'), at(110, -56, 'far')]; assert.deepEqual(await go(), ['front']); let foe = 0; g.enemies = [{ zone: 'world', pos: new THREE.Vector3(110, 0, -58), hit() { foe++; } }]; assert.deepEqual(await go(), []); assert.equal(foe, 1); g.enemies = []; g.people = undefined;
+});
+test('no object crowds a door, so the door is always what you reach for', () => {
+  const bad = []; const all = [...world.props.values()]; const door = q => ['door', 'ajar'].includes(q.it.prop) || q.it.id === 'room4'; for (const d of all.filter(door)) for (const q of all) if (q !== d && q.it.zone === d.it.zone && !door(q) && Math.hypot(q.x - d.x, q.z - d.z) < 1.8) bad.push(`${q.it.id} by ${d.it.id}`); assert.deepEqual(bad, []);
 });

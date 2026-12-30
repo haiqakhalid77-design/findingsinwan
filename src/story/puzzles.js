@@ -60,6 +60,9 @@ export const PUZZLES = {
     type: 'radio', title: 'The watchtower transmission', target: { freq: 62, time: 35 }, tol: 4, hint: 'Tune the frequency until the hiss thins, then shift the timing until the three waves lie on top of one another.',
     intro: 'Three recordings on one tape, each covering the others. Find the frequency, then line them up in time.',
   },
+  prints: { type: 'prints', title: 'A print on the cabinet', hint: 'Look at the middle first: a spiral, a hairpin or a hill. Then count which way it leans.', intro: 'You breathe on the steel, and a print comes up for a moment. Four cards from the parish record of witnesses. Which one matches?', answer: 'silas', lifted: [2, 0.55, 7], cards: [{ id: 'elias', name: 'E. Rook', p: [0, 0.2, 6] }, { id: 'mara', name: 'M. Venn', p: [1, -0.5, 7] }, { id: 'silas', name: 'S. Venn', p: [2, 0.55, 7] }, { id: 'tam', name: 'T. Holloway', p: [2, -0.6, 5] }] },
+  beam: { type: 'beam', title: 'The lens room', hint: 'Work backwards from the lit square on the right. Which mirror has to be feeding it?', intro: 'Turn the mirrors until the beam reaches the plate on the right.', size: [6, 5], source: [0, 1], target: [5, 0], mirrors: [[3, 1], [3, 3], [1, 3], [1, 0]], blocks: [[4, 1], [2, 2], [5, 3], [0, 3], [2, 4]] },
+  gears: { type: 'gears', title: 'The gate', hint: 'Two wheels mesh when their sizes add up to the distance between their pegs.', intro: 'The crank turns a wheel of 3. The gate needs the wheel of 2 on the far side to turn. Two pegs in between are empty.', drive: 3, last: 2, gaps: [7, 5, 3], tray: [1, 2, 3, 4, 5] },
   lock: { type: 'lock', title: 'The strongbox', hint: 'Wait for each pin to cross the bright band, then set it. They get a little faster.', intro: 'Four pins. Set each one as it passes the shear line.' },
   sequence: {
     type: 'arrange', title: 'The memory sequence', hint: 'You need light to see a photograph. A door closes before you hear somebody walk away from it.',

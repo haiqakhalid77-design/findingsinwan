@@ -1,7 +1,7 @@
 // Saves live in three places: memory (what the game reads), this browser (works offline) and the player's
 // account (works anywhere). The newest copy wins when they differ.
 const mem = new Map(); const timers = new Map(); const pending = new Map(); let prefix = 'wildfrontier.'; let remote = false; let onStatus = () => {};
-const ls = () => (typeof localStorage === 'undefined' ? null : localStorage); const LOCAL_ONLY = new Set(['shots', 'photos']);
+const ls = () => (typeof localStorage === 'undefined' ? null : localStorage); const LOCAL_ONLY = new Set(['shots', 'photos', 'watched']);
 const parse = t => { try { return JSON.parse(t); } catch { return null; } };
 export const status = f => { onStatus = f; };
 export function get(slot) { if (mem.has(slot)) return mem.get(slot).data; const v = parse(ls()?.getItem(prefix + slot) ?? 'null'); if (v === null) return null; const w = v.__at ? { at: v.__at, data: v.data } : { at: 0, data: v }; mem.set(slot, w); return w.data; }

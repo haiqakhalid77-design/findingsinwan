@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start -p 5173",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/story.test.js tests/server.test.js tests/world.test.js",
+    "test": "node --test tests/story.test.js tests/server.test.js tests/world.test.js tests/input.test.js",
     "characters": "node scripts/import-characters.mjs",
     "test:api": "node --test tests/api.test.js",
     "vercel-build": "node scripts/import-characters.mjs && next build"

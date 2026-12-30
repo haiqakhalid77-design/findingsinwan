@@ -1,0 +1,15 @@
+// Opens every screen of the live dev build and reports anything that runs off a small display.
+// In the console, with a game started: `(await __bot()).sweep(__wf)`.
+import { PUZZLES } from '../src/story/puzzles.js';
+const nap = n => new Promise(r => setTimeout(r, n));
+export async function sweep(g) {
+  const bad = [], root = document.getElementById('ui'), W = innerWidth, H = innerHeight; const css = getComputedStyle(document.documentElement), px = v => parseFloat(css.getPropertyValue(v)) || 0, L = px('--sl'), R = W - px('--sr');
+  const scrolls = (n, axis) => { for (let p = n.parentElement; p && p !== root; p = p.parentElement) { const o = getComputedStyle(p)[axis === 'x' ? 'overflowX' : 'overflowY']; if (['auto', 'scroll', 'hidden'].includes(o)) return true; } return false; };
+  const look = name => { const top = [...root.children].filter(n => n.matches('.panel,.puz,.file,.say,.talk,.finder,.phwrap')).at(-1); if (!top) return void bad.push(name + ': did not open'); for (const n of top.querySelectorAll('button,input,select,p,h2,h3,canvas,svg,dd,li')) { const r = n.getBoundingClientRect(); if (!r.width || !r.height || n.closest('svg') !== null && n.tagName !== 'svg') continue; if ((r.left < L - 1 || r.right > R + 1) && !scrolls(n, 'x')) bad.push(`${name}: ${n.tagName.toLowerCase()} "${(n.textContent || n.className?.baseVal || n.className || '').slice(0, 24)}" sideways ${Math.round(r.left)}..${Math.round(r.right)}`); if ((r.top < -1 || r.bottom > H + 1) && !scrolls(n, 'y')) bad.push(`${name}: ${n.tagName.toLowerCase()} "${(n.textContent || '').slice(0, 24)}" off by ${Math.round(r.bottom - H)}`); if (n.tagName === 'BUTTON' && (r.height < 30 || r.width < 30) && !n.matches('.card,.sw')) bad.push(`${name}: small button "${n.textContent.slice(0, 20)}" ${Math.round(r.width)}x${Math.round(r.height)}`); } };
+  const shut = async () => { for (let i = 0; i < 6 && g.ui.open; i++) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' })); await nap(30); } };
+  for (const id in PUZZLES) { g.ui.puzzle(id); await nap(60); look('puzzle ' + id); await shut(); }
+  for (const t of ['Inventory', 'Mission', 'Evidence', 'Board', 'Conversations', 'People', 'Map', 'Achievements']) { g.ui.file(t); await nap(60); look(t); g.ui.closeFile?.(); await nap(20); }
+  for (const [n, f] of [['settings', () => g.ui.settings()], ['pause', () => g.ui.pause()], ['controller', () => g.ui.controller()], ['save slots', () => g.ui.slots('save')], ['failed', () => g.ui.failed('You struck Elias Rook.', 'The doctor straightens his glasses, says nothing at all, and walks away.', true, true)], ['photograph', () => g.ui.still(g.haunt.picture())]]) { f(); await nap(60); look(n); if (n === 'failed') { [...document.querySelectorAll('.failed button')][0].click(); await nap(30); } await shut(); }
+  g.ui.say('A long line of narration. '.repeat(18), 'Mara Venn'); await nap(250); look('say'); document.querySelector('.say .next')?.click(); await nap(40);
+  return [...new Set(bad)];
+}

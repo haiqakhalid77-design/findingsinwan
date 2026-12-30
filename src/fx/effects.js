@@ -47,6 +47,9 @@ export class Effects {
   }
   frame(dt) {
     if (this.g.titleScene) { this.dust.visible = false; return; }
+    this.main(dt); this.late(dt);
+  }
+  main(dt) {
     const g = this.g, p = g.player, w = g.world, s = g.state, u = this.u; this.t += dt; u.time.value = this.t; const play = g.mode === 'play' && !g.shot;
     // 1. Scan pulse
     if (this.scanT >= 0) { this.scanT += dt; const r = this.scanT * 13; u.scanR.value = Math.min(r, 60); u.scanOn.value = play ? clamp((6 - this.scanT) / 1.6) : 0; if (this.scanT > 6) { this.scanT = -1; u.scanOn.value = 0; } }
@@ -62,5 +65,7 @@ export class Effects {
     this.sig += ((best ? 1 : 0) - this.sig) * Math.min(1, dt * 3); const near = best ? clamp(1 - (bd - 2) / 22) : 0; if (best) { u.sigO.value.set(best[0], best[1], best[2]); u.sigC.value.set(best[3] ? 0xff5a2c : 0x58d6d0); u.sigRate.value = 0.5 + Math.round(near * 4) * 0.4; this.ping -= dt; if (this.ping < 0) { this.ping = 1.9 - near * 1.55; this.beat = 1; if (!best[3]) g.audio.ping(near); } }
     this.beat = Math.max(0, (this.beat || 0) - dt * 3.2); u.sigOn.value = this.sig < 0.01 ? 0 : this.sig * (0.35 + near * 0.9); if (!this.lock) { const k = this.on ? this.beat * near * near * this.sig : 0; u.shift.value = k * 0.014; u.pulse.value = k * 0.4; } else { u.shift.value = 0; this.stepLock(dt); }
   }
+  /** Weather haze close to the ground, and the broken look of a memory. Runs last, so it has the final word. */
+  late(dt) { const g = this.g, w = g.world, u = this.u, hi = g.settings.quality !== 'low'; const want = w.zone === 'world' && hi && !g.shot?.clean ? { fog: 0.75, storm: 0.6, night: 0.4, dawn: 0.5, overcast: 0.28, dusk: 0.2 }[w.skyName] || 0 : 0; u.mistOn.value += (want - u.mistOn.value) * Math.min(1, dt * 0.8 + (w.zone === 'world' ? 0 : 1)); const gy = w.zone === 'world' ? w.ground(g.cam.position.x, g.cam.position.z) : 0; u.mistY.value += (gy + 0.2 - u.mistY.value) * Math.min(1, dt * 2); const m = g.memory || (w.zone === 'dream' ? 0.6 : 0); this.mem = (this.mem || 0) + (m - (this.mem || 0)) * Math.min(1, dt * 3); if (this.mem > 0.01) { const k = this.mem, f = g.settings.flash === false ? 0 : 1; u.grey.value = Math.max(u.grey.value, 0.8 * k); u.shift.value = Math.max(u.shift.value, k * (0.007 + f * 0.006 * Math.abs(Math.sin(this.t * 1.7) * Math.sin(this.t * 5.3)))); u.pulse.value = Math.max(u.pulse.value, 0.6 * k); u.grain.value = 2.2 * k; } else if (!this.lock) { u.grey.value = 0; u.grain.value = 0; } }
   render() { this.pipe.render(); if (this.snap) { const f = this.snap; this.snap = null; f(); } }
 }

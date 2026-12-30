@@ -10,6 +10,14 @@ npm run dev          # http://localhost:5173
 
 Production: `npm run build && npm start`. Tests: `npm test`, and after a build `npm run test:api`.
 
+## Controls
+
+WASD move, Shift run, Space jump or vault, C crouch, E use or take hold, F light, Q scan. Walk into the river to swim. I bag, J case file, B board, M map, N minimap, P photo mode, H hint, Esc pause. Text size, contrast, flashing effects, field of view, quality and tap-to-sprint are under Settings.
+
+On phones and tablets the game switches to touch: left thumb walks (hold at the edge to run), drag anywhere else to look, actions sit under the right thumb, and the menu button holds the rest. Tilt to look, button size, left-handed layout and controller mapping are in Settings. Add it to the home screen to play without browser bars.
+
+Spoken lines use the voices installed in the player's browser, so they differ between computers.
+
 ## Settings
 
 See `.env.example`. Password-reset email needs `SMTP_URL`; without it, development prints the link in the terminal and production says reset is unavailable. Set `APP_URL` in production. Locally the database is a file in `data/`. Hosted, set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
@@ -39,10 +47,13 @@ Optional: `SMTP_URL` and `MAIL_FROM` for password-reset email, `ANTHROPIC_API_KE
 | `src/core/` | Rules with no rendering: state, saves, sync, actions, dialogue |
 | `src/character/` | Cast list, animation and IK, clothing colour, wearable gear |
 | `src/world/` | Terrain, buildings, foliage, weather, surface shaders |
+| `src/world/wildlife.js`, `src/survival.js` | Animals; stamina, cold, rockfalls, lightning, footprints |
+| `src/character/face.js` | Expressions, blinking and mouth movement |
 | `src/fx/` | Scan, echoes, flashlight, signals, close-ups |
 | `src/ui/` | HUD, menu, inventory, wardrobe, case file, puzzles |
+| `src/input.js`, `src/ui/touch.js`, `src/ui/mobile.css` | Controller, touch, tilt, soft lock-on; phone layout |
 | `scripts/import-characters.mjs` | The character pipeline |
-| `tests/bot.js` | Plays the live dev build: in the console, `(await __bot()).play(__wf)` |
+| `tests/bot.js` | Plays the live dev build: in the console, `(await __bot()).play(__wf)`. `(await __bot()).sweep(__wf)` checks every screen for overflow |
 
 ## Character licence
 

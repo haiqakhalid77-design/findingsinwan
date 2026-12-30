@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makePerson } from './character/person.js';
-import { makeWolf } from './world/wolf.js';
+import { makeAnimal } from './world/wildlife.js';
 const KIND = {
   wolf: { hp: 2, speed: 7.2, dmg: 13, sight: 17, reach: 1.7, wind: 0.45, cool: 1.3 },
   scav: { hp: 3, speed: 5.4, dmg: 14, sight: 13, reach: 1.7, wind: 0.6, cool: 1.4 },
@@ -8,7 +8,7 @@ const KIND = {
 };
 export class Enemy {
   constructor(g, kind, x, z, zone = 'world', o = {}) {
-    Object.assign(this, { g, kind, zone, k: KIND[kind], home: [x, z], state: o.hunt ? 'chase' : 'idle', t: Math.random() * 4, id: o.id, sleep: o.sleep }); this.hp = this.k.hp; this.mesh = kind === 'wolf' ? makeWolf() : makePerson({ model: kind === 'custodian' ? 'custodian' : Math.random() < 0.5 ? 'scav1' : 'scav2' }); if (this.k.scale) this.mesh.scale.multiplyScalar(this.k.scale); this.pos = new THREE.Vector3(x, g.world.ground(x, z), z); this.dir = Math.random() * 6; g.scene.add(this.mesh); this.base = this.k.scale || 1;
+    Object.assign(this, { g, kind, zone, k: KIND[kind], home: [x, z], state: o.hunt ? 'chase' : 'idle', t: Math.random() * 4, id: o.id, sleep: o.sleep }); this.hp = this.k.hp; this.mesh = kind === 'wolf' ? makeAnimal('wolf') : makePerson({ model: kind === 'custodian' ? 'custodian' : Math.random() < 0.5 ? 'scav1' : 'scav2' }); if (this.k.scale) this.mesh.scale.multiplyScalar(this.k.scale); this.pos = new THREE.Vector3(x, g.world.ground(x, z), z); this.dir = Math.random() * 6; g.scene.add(this.mesh); this.base = this.k.scale || 1;
   }
   remove() { this.g.scene.remove(this.mesh); this.dead = true; }
   hit(n) { this.hp -= n; this.state = 'chase'; this.mesh.userData.hit?.(); this.stun = this.kind === 'custodian' ? 0.12 : 0.4; this.g.sfx('hit'); if (this.hp <= 0) { this.down = this.mesh.userData.fall ? 3.2 : 1.4; this.mesh.userData.fall?.(); if (this.id) this.g.state.flags[this.id] = true; this.g.changed(); } }
